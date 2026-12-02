@@ -160,18 +160,18 @@ export default function AkshintaluBox({
         className="relative mx-auto flex h-80 w-full max-w-md cursor-pointer select-none flex-col items-center justify-end overflow-hidden rounded-2xl border border-[#e2c885]/50 bg-[#090e20] p-6 shadow-2xl transition hover:border-[#f5e2a8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8] sm:h-96"
       >
         <Image
-          src="/images/couple-2.jpg"
+          src="/images/couple-7132.jpg"
           alt={
             lang === "en"
-              ? "Suchita and Pavan Kalyan smiling together in traditional attire"
-              : "సాంప్రదాయ వస్త్రధారణలో సుచిత మరియు పవన్ కళ్యాణ్"
+              ? "Suchita and Pavan Kalyan smiling together beneath floral arches"
+              : "పూల తోరణాల క్రింద నవ్వుతున్న సుచిత మరియు పవన్ కళ్యాణ్"
           }
           fill
           sizes="(max-width: 640px) 100vw, 448px"
           placeholder="blur"
           blurDataURL={BLUR_DATA_URL}
           loading="lazy"
-          className="pointer-events-none object-cover object-center"
+          className="pointer-events-none object-cover object-top"
         />
         <div
           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070d1f]/95 via-[#070d1f]/35 to-transparent"

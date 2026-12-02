@@ -42,27 +42,11 @@ const LANG_STORAGE_KEY = "suchi-pavan-lang";
 
 const GALLERY_PHOTOS = [
   {
-    src: "/images/couple-1.jpg",
-    title: { en: "A Sacred Promise", te: "పవిత్ర వాగ్దానం" },
+    src: "/images/couple-7132.jpg",
+    title: { en: "Together in Grace", te: "మధుర క్షణాలు" },
     alt: {
-      en: "Suchita in a pink and green silk saree and Pavan Kalyan in a purple sherwani standing together",
-      te: "పింక్ మరియు గ్రీన్ పట్టు చీరలో సుచిత, పర్పుల్ షేర్వాణీలో పవన్ కళ్యాణ్",
-    },
-  },
-  {
-    src: "/images/couple-2.jpg",
-    title: { en: "Shared Smiles", te: "మధుర క్షణాలు" },
-    alt: {
-      en: "Suchita and Pavan Kalyan smiling at each other on the steps",
-      te: "మెట్లపై నవ్వుతూ మాట్లాడుకుంటున్న సుచిత మరియు పవన్ కళ్యాణ్",
-    },
-  },
-  {
-    src: "/images/couple-3.jpg",
-    title: { en: "Together in Tradition", te: "సాంప్రదాయ వేడుకలో" },
-    alt: {
-      en: "Suchita in a purple silk saree and Pavan Kalyan in an embroidered sherwani outdoors",
-      te: "బయట పచ్చని ప్రకృతిలో సాంప్రదాయ వస్త్రధారణలో సుచిత మరియు పవన్ కళ్యాణ్",
+      en: "Suchita and Pavan Kalyan holding hands beneath illuminated floral arches",
+      te: "పూల తోరణాల క్రింద చేతులు పట్టుకుని ఉన్న సుచిత మరియు పవన్ కళ్యాణ్",
     },
   },
 ];
@@ -522,11 +506,11 @@ export default function WeddingExperience() {
           <div className="max-w-2xl space-y-5">
             <div className="relative mx-auto h-64 w-48 overflow-hidden rounded-full border-2 border-[#e2c885]/70 p-1 shadow-2xl sm:h-72 sm:w-52">
               <Image
-                src="/images/couple-3.jpg"
+                src="/images/couple-7132.jpg"
                 alt={
                   lang === "en"
-                    ? "Suchita and Pavan Kalyan in traditional wedding attire"
-                    : "సాంప్రదాయ వస్త్రధారణలో సుచిత మరియు పవన్ కళ్యాణ్"
+                    ? "Suchita and Pavan Kalyan beneath illuminated floral arches"
+                    : "పూల తోరణాల క్రింద సుచిత మరియు పవన్ కళ్యాణ్"
                 }
                 fill
                 priority
@@ -942,20 +926,20 @@ export default function WeddingExperience() {
             </h2>
           </header>
 
-          <div className="mb-10 grid gap-5 sm:grid-cols-3">
+          <div className="mx-auto mb-10 max-w-sm">
             {GALLERY_PHOTOS.map((photo, idx) => (
               <button
                 key={photo.src}
                 type="button"
                 onClick={() => setLightboxIdx(idx)}
-                className="group temple-card overflow-hidden rounded-2xl p-2 text-left transition hover:border-[#f5e2a8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
+                className="group temple-card w-full overflow-hidden rounded-2xl p-2 text-left transition hover:border-[#f5e2a8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
               >
-                <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl">
+                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl">
                   <Image
                     src={photo.src}
                     alt={photo.alt[lang]}
                     fill
-                    sizes="(max-width: 640px) 100vw, 33vw"
+                    sizes="(max-width: 640px) 100vw, 384px"
                     placeholder="blur"
                     blurDataURL={BLUR_DATA_URL}
                     loading="lazy"
