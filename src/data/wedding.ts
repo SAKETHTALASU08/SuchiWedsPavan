@@ -39,8 +39,7 @@ export const CHAPTERS: ChapterMeta[] = [
   { id: "ch-programme", numeral: "IV", label: { en: "Programme", te: "వేడుకలు" } },
   { id: "ch-promise", numeral: "V", label: { en: "Gallery", te: "చిత్రమాలిక" } },
   { id: "ch-akshintalu", numeral: "VI", label: { en: "Akshintalu", te: "అక్షింతలు" } },
-  { id: "ch-rsvp", numeral: "VII", label: { en: "RSVP", te: "హాజరు" } },
-  { id: "ch-venue", numeral: "VIII", label: { en: "Venue & Info", te: "వేదిక & వివరాలు" } },
+  { id: "ch-venue", numeral: "VII", label: { en: "Venue & Info", te: "వేదిక & వివరాలు" } },
 ];
 
 export const PROGRAMME_GROUPS: {

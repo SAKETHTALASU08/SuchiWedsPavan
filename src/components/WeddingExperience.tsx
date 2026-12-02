@@ -22,7 +22,6 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import RsvpSection from "@/components/RsvpSection";
 import { CHAPTERS, Lang, PROGRAMME_GROUPS, WEDDING } from "@/data/wedding";
 
 const TempleCanvas = dynamic(() => import("@/components/TempleCanvas"), {
@@ -1017,12 +1016,7 @@ export default function WeddingExperience() {
           />
         </section>
 
-        {/* VII · RSVP */}
-        <section id="ch-rsvp" className="px-4 py-20 sm:px-6">
-          <RsvpSection lang={lang} />
-        </section>
-
-        {/* VIII · VENUE, TRAVEL & CORDIAL CLOSING */}
+        {/* VII · VENUE, TRAVEL & CORDIAL CLOSING */}
         <section
           id="ch-venue"
           className="mx-auto max-w-4xl px-4 pb-24 pt-12 text-center sm:px-6"
