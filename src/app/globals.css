@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+:root {
+  --gold: #d9bc77;
+  --gold-dim: #b8923a;
+  --ivory: #f5ecd9;
+  --night: #070d1f;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-cormorant), var(--font-telugu), Georgia, serif;
+  background-color: var(--night);
+  color: var(--ivory);
+  overflow-x: hidden;
+}
+
+.font-te {
+  font-family: var(--font-telugu), var(--font-cormorant), serif;
+}
+
+.temple-card {
+  background: linear-gradient(
+    180deg,
+    rgba(13, 21, 44, 0.84) 0%,
+    rgba(8, 14, 31, 0.9) 100%
+  );
+  border: 1px solid rgba(217, 188, 119, 0.28);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(243, 221, 158, 0.14);
+  backdrop-filter: blur(12px);
+}
+
+.gold-rule {
+  display: block;
+  width: 72px;
+  height: 1px;
+  margin-inline: auto;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(217, 188, 119, 0.85),
+    transparent
+  );
+}
+
+@keyframes pulseRing {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+.chakra-pulse {
+  animation: pulseRing 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .chakra-pulse {
+    animation: none;
+  }
+}
