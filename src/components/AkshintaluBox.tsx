@@ -1,8 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Lang, WEDDING } from "@/data/wedding";
+import Image from "next/image";
 import { Sparkles } from "lucide-react";
+import { Lang, WEDDING } from "@/data/wedding";
+
+const BLUR_DATA_URL =
+  "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAiIGhlaWdodD0iNyIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAiIGhlaWdodD0iNyIgZmlsbD0iIzE0MWMzOCIvPjwvc3ZnPg==";
 
 interface Particle {
   x: number;
@@ -70,16 +74,10 @@ export default function AkshintaluBox({
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width * (window.devicePixelRatio || 1);
-      canvas.height = rect.height * (window.devicePixelRatio || 1);
-      ctx.setTransform(
-        window.devicePixelRatio || 1,
-        0,
-        0,
-        window.devicePixelRatio || 1,
-        0,
-        0
-      );
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
     window.addEventListener("resize", resize);
@@ -140,8 +138,8 @@ export default function AkshintaluBox({
         tabIndex={0}
         aria-label={
           lang === "en"
-            ? "Touch and hold or press to shower Akshintalu blessings"
-            : "అక్షింతలు వేయడానికి తాకి పట్టుకోండి"
+            ? "Touch and hold or press to shower Akshintalu blessings on Suchita and Pavan"
+            : "సుచిత & పవన్ వారికి అక్షింతలు వేయడానికి తాకి పట్టుకోండి"
         }
         onPointerDown={(e) => {
           holdingRef.current = true;
@@ -159,12 +157,21 @@ export default function AkshintaluBox({
             spawnBurst();
           }
         }}
-        className="relative mx-auto flex h-96 w-full max-w-md cursor-pointer select-none flex-col items-center justify-end overflow-hidden rounded-2xl border border-[#d9bc77]/45 bg-[#090e20] p-6 shadow-2xl transition hover:border-[#d9bc77]/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#d9bc77]"
+        className="relative mx-auto flex h-80 w-full max-w-md cursor-pointer select-none flex-col items-center justify-end overflow-hidden rounded-2xl border border-[#e2c885]/50 bg-[#090e20] p-6 shadow-2xl transition hover:border-[#f5e2a8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8] sm:h-96"
       >
-        <img
-          src="/images/couple-3.jpg"
-          alt="Suchita and Pavan Kalyan"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top"
+        <Image
+          src="/images/couple-2.jpg"
+          alt={
+            lang === "en"
+              ? "Suchita and Pavan Kalyan smiling together in traditional attire"
+              : "సాంప్రదాయ వస్త్రధారణలో సుచిత మరియు పవన్ కళ్యాణ్"
+          }
+          fill
+          sizes="(max-width: 640px) 100vw, 448px"
+          placeholder="blur"
+          blurDataURL={BLUR_DATA_URL}
+          loading="lazy"
+          className="pointer-events-none object-cover object-center"
         />
         <div
           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070d1f]/95 via-[#070d1f]/35 to-transparent"
@@ -176,13 +183,13 @@ export default function AkshintaluBox({
           aria-hidden="true"
         />
         <div className="relative z-20 flex flex-col items-center gap-2.5">
-          <p className="text-2xl font-light tracking-wide text-[#fff7e6] drop-shadow sm:text-3xl">
+          <p className="text-2xl font-light tracking-wide text-[#fff9ec] drop-shadow sm:text-3xl">
             {lang === "en"
               ? `${WEDDING.bride.name.en} & ${WEDDING.groom.name.en}`
               : `${WEDDING.bride.name.te} & ${WEDDING.groom.name.te}`}
           </p>
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#d9bc77]/50 bg-[#070d1f]/80 px-4 py-1.5 text-xs uppercase tracking-[0.2em] text-[#f3dd9e] backdrop-blur-sm">
-            <Sparkles className="h-3.5 w-3.5" />
+          <span className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#e2c885]/60 bg-[#070d1f]/85 px-5 py-2 text-xs uppercase tracking-[0.18em] text-[#f5e2a8] backdrop-blur-sm">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             {lang === "en"
               ? "Tap or hold to shower Akshintalu"
               : "అక్షింతలు వేయడానికి తాకి పట్టుకోండి"}
@@ -190,7 +197,10 @@ export default function AkshintaluBox({
         </div>
       </div>
 
-      <p className="mt-4 min-h-[1.5rem] text-sm tracking-wide text-[#d9bc77]">
+      <p
+        aria-live="polite"
+        className="mt-4 min-h-[1.5rem] text-sm tracking-wide text-[#f5e2a8]"
+      >
         {blessed
           ? lang === "en"
             ? `Your blessings have reached Suchita & Pavan · ${totalBlessings} lamp${totalBlessings === 1 ? "" : "s"} lit on the temple tank`

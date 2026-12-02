@@ -1,27 +1,72 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import Image from "next/image";
 import Lenis from "lenis";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   Calendar,
+  Car,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Flame,
+  Hotel,
   MapPin,
+  Phone,
   RotateCcw,
   Share2,
+  Train,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
-import TempleCanvas from "@/components/TempleCanvas";
-import AkshintaluBox from "@/components/AkshintaluBox";
-import { CHAPTERS, Lang, WEDDING } from "@/data/wedding";
+import RsvpSection from "@/components/RsvpSection";
+import { CHAPTERS, Lang, PROGRAMME_GROUPS, WEDDING } from "@/data/wedding";
 
-gsap.registerPlugin(ScrollTrigger);
+const TempleCanvas = dynamic(() => import("@/components/TempleCanvas"), {
+  ssr: false,
+});
+
+const AkshintaluBox = dynamic(() => import("@/components/AkshintaluBox"), {
+  ssr: false,
+  loading: () => (
+    <div className="mx-auto h-80 w-full max-w-md animate-pulse rounded-2xl border border-[#e2c885]/30 bg-[#0d152c]/80 sm:h-96" />
+  ),
+});
+
+const BLUR_DATA_URL =
+  "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAiIGhlaWdodD0iNyIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAiIGhlaWdodD0iNyIgZmlsbD0iIzE0MWMzOCIvPjwvc3ZnPg==";
+
+const LANG_STORAGE_KEY = "suchi-pavan-lang";
+
+const GALLERY_PHOTOS = [
+  {
+    src: "/images/couple-1.jpg",
+    title: { en: "A Sacred Promise", te: "పవిత్ర వాగ్దానం" },
+    alt: {
+      en: "Suchita in a pink and green silk saree and Pavan Kalyan in a purple sherwani standing together",
+      te: "పింక్ మరియు గ్రీన్ పట్టు చీరలో సుచిత, పర్పుల్ షేర్వాణీలో పవన్ కళ్యాణ్",
+    },
+  },
+  {
+    src: "/images/couple-2.jpg",
+    title: { en: "Shared Smiles", te: "మధుర క్షణాలు" },
+    alt: {
+      en: "Suchita and Pavan Kalyan smiling at each other on the steps",
+      te: "మెట్లపై నవ్వుతూ మాట్లాడుకుంటున్న సుచిత మరియు పవన్ కళ్యాణ్",
+    },
+  },
+  {
+    src: "/images/couple-3.jpg",
+    title: { en: "Together in Tradition", te: "సాంప్రదాయ వేడుకలో" },
+    alt: {
+      en: "Suchita in a purple silk saree and Pavan Kalyan in an embroidered sherwani outdoors",
+      te: "బయట పచ్చని ప్రకృతిలో సాంప్రదాయ వస్త్రధారణలో సుచిత మరియు పవన్ కళ్యాణ్",
+    },
+  },
+];
 
 function useCountdown(isoTarget: string) {
   const [remaining, setRemaining] = useState<{
@@ -30,7 +75,7 @@ function useCountdown(isoTarget: string) {
     minutes: number;
     seconds: number;
     passed: boolean;
-  }>({ days: 0, hours: 0, minutes: 0, seconds: 0, passed: false });
+  } | null>(null);
 
   useEffect(() => {
     const target = new Date(isoTarget).getTime();
@@ -48,28 +93,16 @@ function useCountdown(isoTarget: string) {
         passed: false,
       });
     };
-    update();
+    const initId = setTimeout(update, 0);
     const id = setInterval(update, 1000);
-    return () => clearInterval(id);
+    return () => {
+      clearTimeout(initId);
+      clearInterval(id);
+    };
   }, [isoTarget]);
 
   return remaining;
 }
-
-const GALLERY_PHOTOS = [
-  {
-    src: "/images/couple-3.jpg",
-    title: { en: "Together in Tradition", te: "సాంప్రదాయ వేడుకలో" },
-  },
-  {
-    src: "/images/couple-2.jpg",
-    title: { en: "Shared Smiles", te: "మధుర క్షణాలు" },
-  },
-  {
-    src: "/images/couple-1.jpg",
-    title: { en: "A Sacred Promise", te: "పవిత్ర వాగ్దానం" },
-  },
-];
 
 export default function WeddingExperience() {
   const [lang, setLang] = useState<Lang>("en");
@@ -77,59 +110,87 @@ export default function WeddingExperience() {
   const [soundOn, setSoundOn] = useState(false);
   const [activeChapter, setActiveChapter] = useState(CHAPTERS[0].id);
   const [litWicks, setLitWicks] = useState(1);
-  const [flippedEvents, setFlippedEvents] = useState<Record<string, boolean>>({});
+  const [expandedEvents, setExpandedEvents] = useState<Record<string, boolean>>({});
   const [blessingCount, setBlessingCount] = useState(0);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const scrollProgressRef = useRef(0);
   const audioCtxRef = useRef<AudioContext | null>(null);
-  const oscRef = useRef<OscillatorNode | null>(null);
   const gainRef = useRef<GainNode | null>(null);
 
   const countdown = useCountdown(WEDDING.muhurtham.isoStart);
+
+  // Restore language preference
+  useEffect(() => {
+    const id = setTimeout(() => {
+      try {
+        const saved = localStorage.getItem(LANG_STORAGE_KEY);
+        if (saved === "te" || saved === "en") {
+          setLang(saved);
+          document.documentElement.lang = saved;
+        }
+      } catch {
+        // ignore
+      }
+    }, 0);
+    return () => clearTimeout(id);
+  }, []);
+
+  const updateLang = useCallback((next: Lang) => {
+    setLang(next);
+    document.documentElement.lang = next;
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, next);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 2800);
   }, []);
 
-  const toggleAudio = useCallback((forceState?: boolean) => {
-    const next = forceState !== undefined ? forceState : !soundOn;
-    if (next) {
-      try {
-        const AudioCtx =
-          window.AudioContext ||
-          (window as unknown as { webkitAudioContext: typeof AudioContext })
-            .webkitAudioContext;
-        if (!audioCtxRef.current) {
-          const ctx = new AudioCtx();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.value = 196; // gentle tanpura-like G3 drone
-          gain.gain.value = 0.025;
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          audioCtxRef.current = ctx;
-          oscRef.current = osc;
-          gainRef.current = gain;
-        } else if (audioCtxRef.current.state === "suspended") {
-          audioCtxRef.current.resume();
+  // Strict opt-in temple audio (never autoplays)
+  const toggleAudio = useCallback(
+    (forceState?: boolean) => {
+      const next = forceState !== undefined ? forceState : !soundOn;
+      if (next) {
+        try {
+          const AudioCtx =
+            window.AudioContext ||
+            (window as unknown as { webkitAudioContext: typeof AudioContext })
+              .webkitAudioContext;
+          if (!audioCtxRef.current) {
+            const ctx = new AudioCtx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = 196;
+            gain.gain.value = 0.022;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            audioCtxRef.current = ctx;
+            gainRef.current = gain;
+          } else if (audioCtxRef.current.state === "suspended") {
+            audioCtxRef.current.resume();
+          }
+          if (gainRef.current) gainRef.current.gain.value = 0.022;
+          setSoundOn(true);
+        } catch {
+          setSoundOn(false);
         }
-        if (gainRef.current) gainRef.current.gain.value = 0.025;
-        setSoundOn(true);
-      } catch {
+      } else {
+        if (gainRef.current) gainRef.current.gain.value = 0;
         setSoundOn(false);
       }
-    } else {
-      if (gainRef.current) gainRef.current.gain.value = 0;
-      setSoundOn(false);
-    }
-  }, [soundOn]);
+    },
+    [soundOn]
+  );
 
-  // Lenis + GSAP ScrollTrigger sync
+  // Smooth scroll + chapter tracking (respects reduced motion)
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
@@ -140,7 +201,6 @@ export default function WeddingExperience() {
 
     if (!prefersReducedMotion) {
       lenis = new Lenis({ lerp: 0.09, smoothWheel: true });
-      lenis.on("scroll", ScrollTrigger.update);
       const raf = (time: number) => {
         lenis?.raf(time);
         rafId = requestAnimationFrame(raf);
@@ -154,7 +214,6 @@ export default function WeddingExperience() {
       scrollProgressRef.current =
         maxScroll > 0 ? window.scrollY / maxScroll : 0;
 
-      // Determine active chapter
       for (let i = CHAPTERS.length - 1; i >= 0; i--) {
         const el = document.getElementById(CHAPTERS[i].id);
         if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.45) {
@@ -174,10 +233,21 @@ export default function WeddingExperience() {
     };
   }, []);
 
-  const openInvitation = (withSound: boolean) => {
-    setGateOpen(true);
-    if (withSound) toggleAudio(true);
-  };
+  // Lightbox keyboard handling
+  useEffect(() => {
+    if (lightboxIdx === null) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxIdx(null);
+      if (e.key === "ArrowLeft")
+        setLightboxIdx(
+          (i) => ((i ?? 0) - 1 + GALLERY_PHOTOS.length) % GALLERY_PHOTOS.length
+        );
+      if (e.key === "ArrowRight")
+        setLightboxIdx((i) => ((i ?? 0) + 1) % GALLERY_PHOTOS.length);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightboxIdx]);
 
   const scrollToChapter = (id: string) => {
     const el = document.getElementById(id);
@@ -194,7 +264,7 @@ export default function WeddingExperience() {
       "DTEND;TZID=Asia/Kolkata:20261219T060000",
       "SUMMARY:Suchita & Pavan Kalyan — Wedding Celebrations",
       "LOCATION:Hari Convention Hall, Nimmada Junction",
-      `DESCRIPTION:Sumuhurtham at 3:44 AM (early hours of 19 Dec 2026). Maps: ${WEDDING.venue.mapsUrl}`,
+      `DESCRIPTION:Sumuhurtham on Sat 19 Dec 2026 at 3:44 AM IST (after Friday night 18 Dec). Maps: ${WEDDING.venue.mapsUrl}`,
       "END:VEVENT",
       "END:VCALENDAR",
     ].join("\r\n");
@@ -211,11 +281,11 @@ export default function WeddingExperience() {
     const shareData = {
       title:
         lang === "en"
-          ? "Suchita & Pavan Kalyan · 18 December 2026"
-          : "సుచిత & పవన్ కళ్యాణ్ · 18 డిసెంబర్ 2026",
+          ? "Suchita & Pavan Kalyan · 18–19 December 2026"
+          : "సుచిత & పవన్ కళ్యాణ్ · 18–19 డిసెంబర్ 2026",
       text:
         lang === "en"
-          ? "You are cordially invited to the wedding of Suchita & Pavan Kalyan at Hari Convention Hall, Nimmada Junction."
+          ? "You are cordially invited to the wedding of Suchita & Pavan Kalyan at Hari Convention Hall, Nimmada Junction (Sumuhurtham: Friday night 18 Dec → Sat 19 Dec, 3:44 AM)."
           : "హరి కన్వెన్షన్స్, నిమ్మాడ జంక్షన్ వద్ద జరుగు సుచిత & పవన్ కళ్యాణ్ వివాహ వేడుకకు ఆహ్వానం.",
       url: window.location.href,
     };
@@ -239,12 +309,23 @@ export default function WeddingExperience() {
 
   return (
     <div className={lang === "te" ? "font-te" : ""}>
-      <TempleCanvas
-        scrollProgressRef={scrollProgressRef}
-        litWicks={litWicks}
-        blessingCount={blessingCount}
-        gateOpen={gateOpen}
-      />
+      {/* Skip Link for Accessibility */}
+      <a
+        href="#main-content"
+        onClick={() => setGateOpen(true)}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:border focus:border-[#e2c885] focus:bg-[#070d1f] focus:px-5 focus:py-3 focus:text-sm focus:text-[#fff9ec]"
+      >
+        {lang === "en" ? "Skip to main content" : "ప్రధాన విషయానికి వెళ్ళండి"}
+      </a>
+
+      {gateOpen && (
+        <TempleCanvas
+          scrollProgressRef={scrollProgressRef}
+          litWicks={litWicks}
+          blessingCount={blessingCount}
+          gateOpen={gateOpen}
+        />
+      )}
 
       {/* ==================== OPENING GATE ==================== */}
       {!gateOpen && (
@@ -252,95 +333,119 @@ export default function WeddingExperience() {
           role="dialog"
           aria-modal="true"
           aria-label="Wedding Invitation Gate"
-          className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-[#070d1f]/85 px-6 py-8 text-center backdrop-blur-md"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-[#070d1f]/90 px-6 py-8 text-center backdrop-blur-md"
         >
           <div className="flex w-full max-w-4xl items-center justify-between">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#d9bc77]/35 bg-[#0d152c]/80 px-3 py-1 text-xs">
+            <div
+              className="inline-flex items-center gap-1 rounded-full border border-[#e2c885]/45 bg-[#0d152c]/90 p-1 text-xs"
+              role="group"
+              aria-label="Language"
+            >
               <button
                 type="button"
-                onClick={() => setLang("en")}
-                className={`px-1.5 py-0.5 transition ${lang === "en" ? "text-[#f3dd9e] underline underline-offset-4" : "text-[#f5ecd9]/60"}`}
+                onClick={() => updateLang("en")}
+                className={`min-h-[44px] rounded-full px-3.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8] ${
+                  lang === "en"
+                    ? "bg-[#e2c885]/20 font-semibold text-[#f5e2a8]"
+                    : "text-[#faf3e3]/80"
+                }`}
               >
                 English
               </button>
-              <span className="text-[#d9bc77]/40">·</span>
               <button
                 type="button"
-                onClick={() => setLang("te")}
-                className={`px-1.5 py-0.5 transition ${lang === "te" ? "text-[#f3dd9e] underline underline-offset-4" : "text-[#f5ecd9]/60"}`}
+                onClick={() => updateLang("te")}
+                className={`min-h-[44px] rounded-full px-3.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8] ${
+                  lang === "te"
+                    ? "bg-[#e2c885]/20 font-semibold text-[#f5e2a8]"
+                    : "text-[#faf3e3]/80"
+                }`}
               >
                 తెలుగు
               </button>
             </div>
             <button
               type="button"
-              onClick={() => openInvitation(false)}
-              className="text-xs uppercase tracking-[0.2em] text-[#f5ecd9]/75 hover:text-[#d9bc77]"
+              onClick={() => setGateOpen(true)}
+              className="min-h-[44px] px-3 text-xs uppercase tracking-[0.2em] text-[#faf3e3]/90 hover:text-[#f5e2a8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
             >
               {lang === "en" ? "Skip" : "దాటవేయి"}
             </button>
           </div>
 
-          <div className="flex max-w-lg flex-col items-center gap-5">
+          <div className="flex max-w-lg flex-col items-center gap-4">
             <button
               type="button"
-              onClick={() => openInvitation(true)}
-              className="group relative flex h-24 w-24 items-center justify-center rounded-full border border-[#d9bc77]/60 bg-[#d9bc77]/10 text-[#f3dd9e] transition hover:scale-105"
+              onClick={() => setGateOpen(true)}
+              className="group relative flex h-24 w-24 items-center justify-center rounded-full border border-[#e2c885]/70 bg-[#e2c885]/15 text-[#f5e2a8] transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
               aria-label={
-                lang === "en" ? "Tap the chakra to open" : "తెరవడానికి చక్రాన్ని తాకండి"
+                lang === "en"
+                  ? "Open the wedding invitation"
+                  : "వివాహ ఆహ్వానాన్ని తెరవండి"
               }
             >
-              <span className="chakra-pulse absolute inset-0 rounded-full border border-[#d9bc77]/50" />
+              <span className="chakra-pulse absolute inset-0 rounded-full border border-[#e2c885]/50" />
               <span className="text-lg tracking-[0.2em]">{WEDDING.monogram}</span>
             </button>
-            <p className="text-xs uppercase tracking-[0.28em] text-[#d9bc77]">
+            <p className="text-xs uppercase tracking-[0.28em] text-[#e2c885]">
               {WEDDING.familyBanner[lang]}
             </p>
-            <h1 className="text-4xl font-light tracking-wide text-[#fff7e6] sm:text-5xl">
+            <p className="text-4xl font-light tracking-wide text-[#fff9ec] sm:text-5xl">
               {WEDDING.bride.name[lang]}{" "}
-              <em className="italic text-[#d9bc77]">&amp;</em>{" "}
+              <em className="italic text-[#e2c885]">&amp;</em>{" "}
               {WEDDING.groom.name[lang]}
-            </h1>
-            <p className="text-sm tracking-[0.16em] text-[#f5ecd9]/80">
-              {lang === "en"
-                ? "18 December 2026 · Nimmada Junction"
-                : "18 డిసెంబర్ 2026 · నిమ్మాడ జంక్షన్"}
+            </p>
+            <p className="text-sm tracking-[0.12em] text-[#faf3e3]/90">
+              {WEDDING.muhurtham.when[lang]}
             </p>
             <div className="flex flex-col items-center gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => openInvitation(true)}
-                className="rounded-full border border-[#d9bc77] bg-[#d9bc77]/15 px-7 py-2.5 text-sm uppercase tracking-[0.2em] text-[#fff7e6] transition hover:bg-[#d9bc77] hover:text-[#070d1f]"
+                onClick={() => setGateOpen(true)}
+                className="min-h-[44px] rounded-full border border-[#e2c885] bg-[#e2c885]/20 px-8 py-3 text-sm uppercase tracking-[0.2em] text-[#fff9ec] transition hover:bg-[#e2c885] hover:text-[#070d1f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
               >
                 {lang === "en" ? "Open the invitation" : "ఆహ్వానం తెరవండి"}
               </button>
-              <span className="text-[11px] tracking-[0.18em] text-[#f5ecd9]/60">
-                {lang === "en" ? "with gentle temple sound" : "మృదువైన నాదంతో"}
+              <span className="text-xs tracking-[0.14em] text-[#faf3e3]/75">
+                {lang === "en"
+                  ? "Silent by default · unmute anytime in top-right"
+                  : "నిశ్శబ్దంగా తెరవబడుతుంది · కుడివైపున శబ్దం ఆన్ చేయవచ్చు"}
               </span>
             </div>
           </div>
 
-          <p className="text-xs tracking-[0.2em] text-[#d9bc77]/70">
+          <p className="text-xs tracking-[0.2em] text-[#e2c885]/90">
             {WEDDING.invocation[lang]}
           </p>
         </div>
       )}
 
-      {/* ==================== CORNER CONTROLS ==================== */}
-      <div className="fixed right-4 top-4 z-40 flex items-center gap-2">
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-[#d9bc77]/35 bg-[#070d1f]/80 px-3 py-1.5 text-xs backdrop-blur-md">
+      {/* ==================== CORNER CONTROLS (44px+ TOUCH TARGETS) ==================== */}
+      <div className="fixed right-3 top-3 z-40 flex items-center gap-2 sm:right-4 sm:top-4">
+        <div
+          className="inline-flex items-center rounded-full border border-[#e2c885]/45 bg-[#070d1f]/85 p-0.5 text-xs backdrop-blur-md"
+          role="group"
+          aria-label="Language switch"
+        >
           <button
             type="button"
-            onClick={() => setLang("en")}
-            className={lang === "en" ? "font-semibold text-[#d9bc77]" : "text-[#f5ecd9]/65"}
+            onClick={() => updateLang("en")}
+            className={`min-h-[44px] min-w-[44px] rounded-full px-2.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8] ${
+              lang === "en"
+                ? "bg-[#e2c885]/20 font-semibold text-[#f5e2a8]"
+                : "text-[#faf3e3]/80"
+            }`}
           >
             EN
           </button>
-          <span className="text-[#d9bc77]/40">·</span>
           <button
             type="button"
-            onClick={() => setLang("te")}
-            className={lang === "te" ? "font-semibold text-[#d9bc77]" : "text-[#f5ecd9]/65"}
+            onClick={() => updateLang("te")}
+            className={`min-h-[44px] min-w-[44px] rounded-full px-2.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8] ${
+              lang === "te"
+                ? "bg-[#e2c885]/20 font-semibold text-[#f5e2a8]"
+                : "text-[#faf3e3]/80"
+            }`}
           >
             తె
           </button>
@@ -348,10 +453,16 @@ export default function WeddingExperience() {
         <button
           type="button"
           onClick={() => toggleAudio()}
-          aria-label="Toggle temple audio"
-          className="flex h-8 w-8 items-center justify-center rounded-full border border-[#d9bc77]/35 bg-[#070d1f]/80 text-[#d9bc77] backdrop-blur-md transition hover:border-[#d9bc77]"
+          aria-label={soundOn ? "Mute temple sound" : "Unmute temple sound"}
+          aria-pressed={soundOn}
+          title={soundOn ? "Mute sound" : "Play gentle temple sound"}
+          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#e2c885]/45 bg-[#070d1f]/85 text-[#f5e2a8] backdrop-blur-md transition hover:border-[#e2c885] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
         >
-          {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+          {soundOn ? (
+            <Volume2 className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <VolumeX className="h-4 w-4" aria-hidden="true" />
+          )}
         </button>
         <button
           type="button"
@@ -359,18 +470,18 @@ export default function WeddingExperience() {
             window.scrollTo({ top: 0, behavior: "smooth" });
             setGateOpen(false);
           }}
-          aria-label="Replay opening"
+          aria-label={lang === "en" ? "Replay opening" : "మళ్ళీ చూడండి"}
           title={lang === "en" ? "Replay opening" : "మళ్ళీ చూడండి"}
-          className="flex h-8 w-8 items-center justify-center rounded-full border border-[#d9bc77]/35 bg-[#070d1f]/80 text-[#d9bc77] backdrop-blur-md transition hover:border-[#d9bc77]"
+          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#e2c885]/45 bg-[#070d1f]/85 text-[#f5e2a8] backdrop-blur-md transition hover:border-[#e2c885] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
         >
-          <RotateCcw className="h-3.5 w-3.5" />
+          <RotateCcw className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
-      {/* ==================== CHAPTER RAIL (THE THREAD) ==================== */}
+      {/* ==================== CHAPTER RAIL ==================== */}
       <nav
         aria-label="Invitation Chapters"
-        className="fixed left-4 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-3 md:flex"
+        className="fixed left-4 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-3 lg:flex"
       >
         {CHAPTERS.map((ch) => {
           const isActive = activeChapter === ch.id;
@@ -379,20 +490,20 @@ export default function WeddingExperience() {
               key={ch.id}
               type="button"
               onClick={() => scrollToChapter(ch.id)}
-              className="group flex items-center gap-2.5 text-left"
+              className="group flex min-h-[32px] items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
             >
               <span
                 className={`h-2.5 w-2.5 rounded-full border transition-all ${
                   isActive
-                    ? "scale-125 border-[#f3dd9e] bg-[#d9bc77]"
-                    : "border-[#d9bc77]/50 bg-transparent group-hover:border-[#d9bc77]"
+                    ? "scale-125 border-[#f5e2a8] bg-[#e2c885]"
+                    : "border-[#e2c885]/60 bg-transparent group-hover:border-[#e2c885]"
                 }`}
               />
               <span
-                className={`text-[11px] uppercase tracking-[0.18em] transition ${
+                className={`text-xs uppercase tracking-[0.16em] transition ${
                   isActive
-                    ? "text-[#f3dd9e] opacity-100"
-                    : "text-[#f5ecd9]/50 opacity-0 group-hover:opacity-100"
+                    ? "text-[#f5e2a8] opacity-100"
+                    : "text-[#faf3e3]/70 opacity-0 group-hover:opacity-100"
                 }`}
               >
                 {ch.numeral} · {ch.label[lang]}
@@ -403,42 +514,51 @@ export default function WeddingExperience() {
       </nav>
 
       {/* ==================== MAIN CHAPTERS ==================== */}
-      <main className="relative z-10">
+      <main id="main-content" className="relative z-10">
         {/* I · PORTRAIT / ARRIVAL */}
         <section
           id="ch-portrait"
-          className="flex min-h-screen flex-col items-center justify-center px-6 py-24 text-center"
+          className="flex min-h-screen flex-col items-center justify-center px-5 py-24 text-center"
         >
           <div className="max-w-2xl space-y-5">
-            <div className="mx-auto h-64 w-48 overflow-hidden rounded-full border-2 border-[#d9bc77]/65 p-1 shadow-2xl sm:h-72 sm:w-52">
-              <img
+            <div className="relative mx-auto h-64 w-48 overflow-hidden rounded-full border-2 border-[#e2c885]/70 p-1 shadow-2xl sm:h-72 sm:w-52">
+              <Image
                 src="/images/couple-3.jpg"
-                alt="Suchita and Pavan Kalyan"
-                className="h-full w-full rounded-full object-cover object-top"
+                alt={
+                  lang === "en"
+                    ? "Suchita and Pavan Kalyan in traditional wedding attire"
+                    : "సాంప్రదాయ వస్త్రధారణలో సుచిత మరియు పవన్ కళ్యాణ్"
+                }
+                fill
+                priority
+                sizes="(max-width: 640px) 192px, 208px"
+                placeholder="blur"
+                blurDataURL={BLUR_DATA_URL}
+                className="rounded-full object-cover object-top"
               />
             </div>
-            <p className="text-xs uppercase tracking-[0.3em] text-[#d9bc77]">
+            <p className="text-xs uppercase tracking-[0.3em] text-[#e2c885]">
               {WEDDING.familyBanner[lang]}
             </p>
-            <h1 className="text-5xl font-light leading-tight tracking-wide text-[#fff7e6] sm:text-7xl">
+            <h1 className="text-5xl font-light leading-tight tracking-wide text-[#fff9ec] sm:text-7xl">
               {WEDDING.bride.name[lang]}
-              <span className="block text-3xl italic text-[#d9bc77] sm:text-4xl">
+              <span className="block text-3xl italic text-[#e2c885] sm:text-4xl">
                 &amp;
               </span>
               {WEDDING.groom.name[lang]}
             </h1>
             <span className="gold-rule" aria-hidden="true" />
-            <p className="text-sm tracking-[0.16em] text-[#f5ecd9]/85 sm:text-base">
+            <p className="text-sm tracking-[0.12em] text-[#faf3e3]/95 sm:text-base">
               {WEDDING.dateMeta[lang]}
             </p>
-            <div className="pt-8">
+            <div className="pt-4">
               <button
                 type="button"
                 onClick={() => scrollToChapter("ch-subhalekha")}
-                className="inline-flex flex-col items-center gap-2 text-xs uppercase tracking-[0.22em] text-[#d9bc77]/85 hover:text-[#f3dd9e]"
+                className="inline-flex min-h-[44px] flex-col items-center gap-1.5 px-4 py-2 text-xs uppercase tracking-[0.22em] text-[#e2c885] hover:text-[#f5e2a8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
               >
                 <span>{lang === "en" ? "Scroll" : "క్రిందికి స్క్రోల్ చేయండి"}</span>
-                <ChevronDown className="h-4 w-4 animate-bounce" />
+                <ChevronDown className="h-4 w-4 animate-bounce" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -450,12 +570,12 @@ export default function WeddingExperience() {
           className="flex min-h-screen items-center justify-center px-4 py-20 sm:px-6"
         >
           <article className="temple-card w-full max-w-2xl rounded-2xl px-6 py-10 text-center sm:px-12 sm:py-14">
-            <p className="text-xs uppercase tracking-[0.24em] text-[#d9bc77]">
+            <p className="text-xs uppercase tracking-[0.24em] text-[#e2c885]">
               {WEDDING.invocation[lang]}
             </p>
 
             {lang === "te" && (
-              <p className="mt-4 text-sm leading-relaxed text-[#f3dd9e]/90">
+              <p className="mt-4 text-sm leading-relaxed text-[#f5e2a8]">
                 {WEDDING.slokamTe[0]}
                 <br />
                 {WEDDING.slokamTe[1]}
@@ -464,37 +584,47 @@ export default function WeddingExperience() {
 
             <span className="gold-rule my-6" aria-hidden="true" />
 
-            <h2 className="text-2xl font-normal tracking-wide text-[#fff7e6] sm:text-3xl">
+            <h2 className="text-2xl font-normal tracking-wide text-[#fff9ec] sm:text-3xl">
               {WEDDING.bride.parents[lang]}
             </h2>
-            <p className="mt-2 text-xs uppercase tracking-[0.2em] text-[#d9bc77]/85">
+            <p className="mt-2 text-xs uppercase tracking-[0.2em] text-[#e2c885]">
               {WEDDING.bride.hometown[lang]}
             </p>
 
-            <p className="mx-auto mt-5 max-w-lg text-base leading-relaxed text-[#f5ecd9]/85">
+            <p className="mx-auto mt-5 max-w-lg text-base leading-relaxed text-[#faf3e3]/90">
               {WEDDING.bride.relation[lang]}
             </p>
 
             <div className="my-8 space-y-2">
-              <p className="text-xs uppercase tracking-[0.22em] text-[#d9bc77]">
-                {WEDDING.bride.role[lang]}
+              <p className="text-xs uppercase tracking-[0.22em] text-[#e2c885]">
+                <abbr
+                  title={WEDDING.bride.roleGloss[lang]}
+                  className="cursor-help underline decoration-[#e2c885]/50 decoration-dotted underline-offset-4"
+                >
+                  {WEDDING.bride.role[lang]}
+                </abbr>
               </p>
-              <p className="text-4xl font-light text-[#fff7e6] sm:text-5xl">
+              <p className="text-4xl font-light text-[#fff9ec] sm:text-5xl">
                 {WEDDING.bride.name[lang]}
               </p>
-              <p className="py-1 text-lg italic text-[#d9bc77]">
+              <p className="py-1 text-lg italic text-[#e2c885]">
                 {lang === "en" ? "with" : "—"}
               </p>
-              <p className="text-xs uppercase tracking-[0.22em] text-[#d9bc77]">
-                {WEDDING.groom.role[lang]}
+              <p className="text-xs uppercase tracking-[0.22em] text-[#e2c885]">
+                <abbr
+                  title={WEDDING.groom.roleGloss[lang]}
+                  className="cursor-help underline decoration-[#e2c885]/50 decoration-dotted underline-offset-4"
+                >
+                  {WEDDING.groom.role[lang]}
+                </abbr>
               </p>
-              <p className="text-4xl font-light text-[#fff7e6] sm:text-5xl">
+              <p className="text-4xl font-light text-[#fff9ec] sm:text-5xl">
                 {WEDDING.groom.name[lang]}
               </p>
-              <p className="mx-auto max-w-md pt-2 text-sm leading-relaxed text-[#f5ecd9]/80">
+              <p className="mx-auto max-w-md pt-2 text-sm leading-relaxed text-[#faf3e3]/90">
                 {WEDDING.groom.parents[lang]}
                 <br />
-                <span className="text-xs text-[#f5ecd9]/65">
+                <span className="text-xs text-[#faf3e3]/80">
                   ({WEDDING.groom.grandparents[lang]})
                 </span>
               </p>
@@ -502,10 +632,10 @@ export default function WeddingExperience() {
 
             <span className="gold-rule my-6" aria-hidden="true" />
 
-            <p className="mx-auto max-w-lg text-sm leading-relaxed text-[#f5ecd9]/90 sm:text-base">
+            <p className="mx-auto max-w-lg text-sm leading-relaxed text-[#faf3e3]/95 sm:text-base">
               {WEDDING.panchangam[lang]}
             </p>
-            <p className="mt-3 text-base font-medium tracking-wide text-[#d9bc77]">
+            <p className="mt-3 text-base font-medium tracking-wide text-[#f5e2a8]">
               {lang === "en"
                 ? `at ${WEDDING.venue.name.en}, ${WEDDING.venue.place.en}`
                 : `${WEDDING.venue.name.te}, ${WEDDING.venue.place.te} నందు`}
@@ -513,13 +643,12 @@ export default function WeddingExperience() {
           </article>
         </section>
 
-        {/* III · SUMUHURTHAM (5-WICK LAMP + KNOTS + COUNTDOWN) */}
+        {/* III · SUMUHURTHAM */}
         <section
           id="ch-muhurtham"
           className="flex min-h-screen items-center justify-center px-4 py-20 sm:px-6"
         >
           <div className="temple-card w-full max-w-3xl rounded-2xl px-6 py-10 text-center sm:px-10 sm:py-14">
-            {/* Three-knots Mangalasutram SVG */}
             <svg
               className="mx-auto mb-4 h-16 w-64"
               viewBox="0 0 320 120"
@@ -528,40 +657,40 @@ export default function WeddingExperience() {
               <path
                 d="M6 60 C 40 60, 60 60, 82 60 C 92 60, 88 40, 100 40 C 114 40, 112 64, 98 64 C 88 64, 92 50, 102 50 C 110 50, 108 60, 118 60 C 126 60, 130 60, 142 60 C 152 60, 148 40, 160 40 C 174 40, 172 64, 158 64 C 148 64, 152 50, 162 50 C 170 50, 168 60, 178 60 C 186 60, 190 60, 202 60 C 212 60, 208 40, 220 40 C 234 40, 232 64, 218 64 C 208 64, 212 50, 222 50 C 230 50, 228 60, 238 60 C 250 60, 280 60, 314 60"
                 fill="none"
-                stroke="#d9bc77"
+                stroke="#e2c885"
                 strokeWidth="2.4"
               />
-              <circle cx="101" cy="52" r="3.8" fill="#f3dd9e" />
-              <circle cx="161" cy="52" r="3.8" fill="#f3dd9e" />
-              <circle cx="221" cy="52" r="3.8" fill="#f3dd9e" />
-              <path
-                d="M160 66 l -7 9 l 7 11 l 7 -11 z"
-                fill="#d9bc77"
-              />
+              <circle cx="101" cy="52" r="3.8" fill="#f5e2a8" />
+              <circle cx="161" cy="52" r="3.8" fill="#f5e2a8" />
+              <circle cx="221" cy="52" r="3.8" fill="#f5e2a8" />
+              <path d="M160 66 l -7 9 l 7 11 l 7 -11 z" fill="#e2c885" />
             </svg>
 
-            <p className="text-xs uppercase tracking-[0.28em] text-[#d9bc77]">
+            <h2 className="text-xs uppercase tracking-[0.28em] text-[#e2c885]">
               {lang === "en" ? "Sumuhurtham" : "సుముహూర్తం"}
-            </p>
-            <p className="mt-2 text-5xl font-light tracking-wider text-[#fff7e6] sm:text-6xl">
+            </h2>
+            <p className="mt-2 text-5xl font-light tracking-wider text-[#fff9ec] sm:text-6xl">
               {WEDDING.muhurtham.timeDisplay}
-              <span className="ml-1.5 text-xl uppercase text-[#d9bc77]">
+              <span className="ml-1.5 text-xl uppercase text-[#e2c885]">
                 {WEDDING.muhurtham.ampm}
               </span>
             </p>
-            <p className="mt-2 text-base text-[#f5ecd9]/90">
+            <p className="mt-2 text-base font-medium text-[#f5e2a8]">
               {WEDDING.muhurtham.when[lang]}
             </p>
-            <p className="mt-1 text-sm tracking-wide text-[#d9bc77]">
+            <p className="mt-1 text-sm tracking-wide text-[#faf3e3]/90">
               {WEDDING.muhurtham.nakshatram[lang]}
             </p>
+            <p className="mx-auto mt-3 max-w-xl text-xs leading-relaxed text-[#faf3e3]/85">
+              {WEDDING.muhurtham.ritualNote[lang]}
+            </p>
 
-            {/* Interactive 5-wick Kuthuvilakku medallions */}
+            {/* 5-wick Kuthuvilakku medallions — always show real values (no ··· flash) */}
             <div className="mt-8">
-              <p className="mb-3 text-xs uppercase tracking-[0.2em] text-[#f5ecd9]/70">
+              <p className="mb-3 text-xs uppercase tracking-[0.18em] text-[#faf3e3]/85">
                 {lang === "en"
-                  ? "Light the five wicks of the Kuthuvilakku"
-                  : "కుత్తువిళక్కు ఐదు వత్తులను వెలిగించండి"}
+                  ? "Tap each wick to light the Kuthuvilakku"
+                  : "కుత్తువిళక్కు వత్తులను వెలిగించడానికి తాకండి"}
               </p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                 {WEDDING.muhurtham.medallions.map((m, idx) => {
@@ -573,22 +702,24 @@ export default function WeddingExperience() {
                       onClick={() =>
                         setLitWicks((prev) => Math.max(prev, idx + 1))
                       }
-                      className={`flex flex-col items-center justify-center rounded-xl border p-3 transition ${
+                      aria-pressed={isLit}
+                      className={`flex min-h-[84px] flex-col items-center justify-center rounded-xl border p-3 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8] ${
                         isLit
-                          ? "border-[#d9bc77] bg-[#d9bc77]/15 text-[#fff7e6]"
-                          : "border-[#d9bc77]/25 bg-[#070d1f]/60 text-[#f5ecd9]/50 hover:border-[#d9bc77]/60"
+                          ? "border-[#e2c885] bg-[#e2c885]/20 text-[#fff9ec]"
+                          : "border-[#e2c885]/35 bg-[#070d1f]/75 text-[#faf3e3]/85 hover:border-[#e2c885]/70"
                       }`}
                     >
                       <Flame
+                        aria-hidden="true"
                         className={`mb-1.5 h-5 w-5 ${
-                          isLit ? "text-[#ffaa33]" : "text-[#d9bc77]/35"
+                          isLit ? "text-[#ffaa33]" : "text-[#e2c885]/55"
                         }`}
                       />
-                      <span className="text-[10px] uppercase tracking-[0.16em] text-[#d9bc77]">
+                      <span className="text-[11px] uppercase tracking-[0.14em] text-[#e2c885]">
                         {m.label[lang]}
                       </span>
                       <span className="mt-0.5 text-sm font-medium">
-                        {isLit ? m.value[lang] : "···"}
+                        {m.value[lang]}
                       </span>
                     </button>
                   );
@@ -598,29 +729,41 @@ export default function WeddingExperience() {
 
             <span className="gold-rule my-7" aria-hidden="true" />
 
-            {/* Countdown */}
+            {/* Countdown (skeleton before hydration, no 00 flash) */}
+            <p className="mb-3 text-xs uppercase tracking-[0.18em] text-[#e2c885]">
+              {lang === "en"
+                ? "Countdown to Sat 19 Dec 2026, 3:44 AM IST"
+                : "శనివారం 19 డిసెంబర్ 2026, తె॥ 3:44 కు కౌంట్‌డౌన్"}
+            </p>
             <div className="grid grid-cols-4 gap-2 sm:mx-auto sm:max-w-md">
               {[
-                { val: countdown.days, en: "Days", te: "రోజులు" },
-                { val: countdown.hours, en: "Hours", te: "గంటలు" },
-                { val: countdown.minutes, en: "Mins", te: "నిమిషాలు" },
-                { val: countdown.seconds, en: "Secs", te: "సెకన్లు" },
+                { val: countdown?.days ?? 0, en: "Days", te: "రోజులు" },
+                { val: countdown?.hours ?? 0, en: "Hours", te: "గంటలు" },
+                { val: countdown?.minutes ?? 0, en: "Mins", te: "నిమిషాలు" },
+                { val: countdown?.seconds ?? 0, en: "Secs", te: "సెకన్లు" },
               ].map((item) => (
                 <div
                   key={item.en}
-                  className="rounded-xl border border-[#d9bc77]/25 bg-[#070d1f]/65 py-3"
+                  className="rounded-xl border border-[#e2c885]/30 bg-[#070d1f]/75 py-3"
                 >
-                  <p className="text-2xl font-light text-[#fff7e6] sm:text-3xl">
-                    {String(item.val).padStart(2, "0")}
-                  </p>
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-[#d9bc77]">
+                  {countdown ? (
+                    <p className="text-2xl font-light text-[#fff9ec] sm:text-3xl">
+                      {String(item.val).padStart(2, "0")}
+                    </p>
+                  ) : (
+                    <div
+                      className="mx-auto my-1.5 h-7 w-10 animate-pulse rounded bg-[#e2c885]/20"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#e2c885]">
                     {lang === "en" ? item.en : item.te}
                   </p>
                 </div>
               ))}
             </div>
 
-            <p className="mx-auto mt-6 max-w-xl text-sm leading-relaxed text-[#f5ecd9]/75">
+            <p className="mx-auto mt-6 max-w-xl text-sm leading-relaxed text-[#faf3e3]/85">
               {WEDDING.muhurtham.skyNote[lang]}
             </p>
 
@@ -629,15 +772,15 @@ export default function WeddingExperience() {
                 href={WEDDING.venue.calendarUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-[#d9bc77]/50 bg-[#d9bc77]/10 px-5 py-2 text-xs uppercase tracking-[0.18em] text-[#f3dd9e] transition hover:bg-[#d9bc77] hover:text-[#070d1f]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#e2c885]/60 bg-[#e2c885]/15 px-6 py-2.5 text-xs uppercase tracking-[0.18em] text-[#f5e2a8] transition hover:bg-[#e2c885] hover:text-[#070d1f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
               >
-                <Calendar className="h-3.5 w-3.5" />
+                <Calendar className="h-4 w-4" aria-hidden="true" />
                 {lang === "en" ? "Google Calendar" : "గూగుల్ క్యాలెండర్"}
               </a>
               <button
                 type="button"
                 onClick={downloadIcs}
-                className="inline-flex items-center gap-2 rounded-full border border-[#d9bc77]/35 px-5 py-2 text-xs uppercase tracking-[0.18em] text-[#f5ecd9]/85 transition hover:border-[#d9bc77] hover:text-[#f3dd9e]"
+                className="min-h-[44px] rounded-full border border-[#e2c885]/45 px-6 py-2.5 text-xs uppercase tracking-[0.18em] text-[#faf3e3] transition hover:border-[#e2c885] hover:text-[#f5e2a8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
               >
                 {lang === "en" ? "Download .ics" : ".ics డౌన్‌లోడ్"}
               </button>
@@ -645,104 +788,138 @@ export default function WeddingExperience() {
           </div>
         </section>
 
-        {/* IV · THE PROGRAMME (6 CELEBRATIONS AS INTERACTIVE FLIP CARDS) */}
+        {/* IV · THE PROGRAMME (GROUPED BY MORNING / EVENING / NIGHT) */}
         <section
           id="ch-programme"
           className="mx-auto max-w-5xl px-4 py-24 sm:px-6"
         >
           <header className="mb-12 text-center">
-            <p className="text-xs uppercase tracking-[0.28em] text-[#d9bc77]">
+            <p className="text-xs uppercase tracking-[0.28em] text-[#e2c885]">
               {lang === "en" ? "The programme" : "వేడుకల క్రమం"}
             </p>
-            <h2 className="mt-2 text-3xl font-light text-[#fff7e6] sm:text-5xl">
+            <h2 className="mt-2 text-3xl font-light text-[#fff9ec] sm:text-5xl">
               {lang === "en"
-                ? "Friday, 18 December 2026"
-                : "శుక్రవారం, 18 డిసెంబర్ 2026"}
+                ? "18–19 December 2026"
+                : "18–19 డిసెంబర్ 2026"}
             </h2>
-            <p className="mt-2 text-sm tracking-wide text-[#f5ecd9]/75">
+            <p className="mt-2 text-sm tracking-wide text-[#faf3e3]/85">
               {WEDDING.venue.name[lang]}, {WEDDING.venue.place[lang]}
             </p>
           </header>
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {WEDDING.programme.map((ev) => {
-              const isFlipped = !!flippedEvents[ev.id];
+          <div className="space-y-12">
+            {PROGRAMME_GROUPS.map((group) => {
+              const groupEvents = WEDDING.programme.filter(
+                (ev) => ev.period === group.period
+              );
               return (
-                <div
-                  key={ev.id}
-                  className={`temple-card flex flex-col justify-between rounded-2xl p-6 transition ${
-                    ev.isMuhurtham ? "border-[#d9bc77]/65" : ""
-                  }`}
-                >
-                  {!isFlipped ? (
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs uppercase tracking-[0.2em] text-[#d9bc77]">
-                          {lang === "en" ? ev.timeEn : ev.timeTe}
-                        </span>
-                        <span
-                          className="h-2.5 w-2.5 rounded-full"
-                          style={{ backgroundColor: ev.accentHex }}
-                        />
-                      </div>
-                      <h3 className="mt-3 text-2xl font-normal text-[#fff7e6]">
-                        {ev.title[lang]}
-                      </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-[#f5ecd9]/80">
-                        {ev.description[lang]}
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <p className="text-xs uppercase tracking-[0.2em] text-[#d9bc77]">
-                        {ev.title[lang]}
-                      </p>
-                      <div>
-                        <p className="text-[11px] uppercase tracking-[0.16em] text-[#f5ecd9]/55">
-                          {lang === "en" ? "Venue" : "వేదిక"}
-                        </p>
-                        <p className="text-sm text-[#fff7e6]">{ev.venue[lang]}</p>
-                      </div>
-                      <div>
-                        <p className="text-[11px] uppercase tracking-[0.16em] text-[#f5ecd9]/55">
-                          {lang === "en" ? "Attire" : "వస్త్రధారణ"}
-                        </p>
-                        <p className="text-sm text-[#fff7e6]">
-                          {ev.dressCode[lang]}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2 pt-1">
-                        {ev.swatches.map((sw) => (
-                          <span
-                            key={sw.name}
-                            title={sw.name}
-                            className="h-5 w-5 rounded-full border border-white/25"
-                            style={{ backgroundColor: sw.hex }}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                <div key={group.period}>
+                  <div className="mb-5 border-b border-[#e2c885]/30 pb-3">
+                    <h3 className="text-2xl font-light text-[#f5e2a8]">
+                      {group.label[lang]}
+                    </h3>
+                    <p className="text-xs tracking-wide text-[#faf3e3]/80">
+                      {group.dateNote[lang]}
+                    </p>
+                  </div>
 
-                  <div className="mt-6 border-t border-[#d9bc77]/20 pt-3">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setFlippedEvents((prev) => ({
-                          ...prev,
-                          [ev.id]: !prev[ev.id],
-                        }))
-                      }
-                      className="text-xs uppercase tracking-[0.18em] text-[#d9bc77] hover:text-[#f3dd9e]"
-                    >
-                      {isFlipped
-                        ? lang === "en"
-                          ? "← Back to schedule"
-                          : "← వివరాలు చూడండి"
-                        : lang === "en"
-                          ? "Venue & attire →"
-                          : "వేదిక & వస్త్రధారణ →"}
-                    </button>
+                  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {groupEvents.map((ev) => {
+                      const isExpanded = !!expandedEvents[ev.id];
+                      return (
+                        <div
+                          key={ev.id}
+                          className={`temple-card flex flex-col justify-between rounded-2xl p-6 ${
+                            ev.isMuhurtham ? "border-[#e2c885]/80 sm:col-span-2 lg:col-span-3" : ""
+                          }`}
+                        >
+                          <div>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-xs font-medium uppercase tracking-[0.18em] text-[#e2c885]">
+                                {lang === "en" ? ev.timeEn : ev.timeTe}
+                              </span>
+                              <span className="rounded-full border border-[#e2c885]/40 bg-[#070d1f]/80 px-2.5 py-0.5 text-[11px] text-[#f5e2a8]">
+                                {ev.venueShort[lang]}
+                              </span>
+                            </div>
+                            <h4 className="mt-3 text-2xl font-normal text-[#fff9ec]">
+                              {ev.title[lang]}
+                            </h4>
+                            <p className="mt-2 text-sm leading-relaxed text-[#faf3e3]/90">
+                              {ev.description[lang]}
+                            </p>
+                            {ev.overlapNote && (
+                              <p className="mt-2 text-xs italic text-[#e2c885]">
+                                {ev.overlapNote[lang]}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="mt-5 border-t border-[#e2c885]/25 pt-3">
+                            <button
+                              type="button"
+                              aria-expanded={isExpanded}
+                              onClick={() =>
+                                setExpandedEvents((prev) => ({
+                                  ...prev,
+                                  [ev.id]: !prev[ev.id],
+                                }))
+                              }
+                              className="flex min-h-[44px] w-full items-center justify-between text-xs uppercase tracking-[0.16em] text-[#f5e2a8] hover:text-[#fff9ec] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
+                            >
+                              <span>
+                                {lang === "en"
+                                  ? "Venue, attire & map"
+                                  : "వేదిక, వస్త్రధారణ & మ్యాప్"}
+                              </span>
+                              {isExpanded ? (
+                                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                              ) : (
+                                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                              )}
+                            </button>
+
+                            {isExpanded && (
+                              <div className="mt-3 space-y-3 border-t border-[#e2c885]/15 pt-3 text-sm">
+                                <div>
+                                  <p className="text-[11px] uppercase tracking-[0.14em] text-[#e2c885]">
+                                    {lang === "en" ? "Venue" : "వేదిక"}
+                                  </p>
+                                  <p className="text-[#fff9ec]">{ev.venue[lang]}</p>
+                                </div>
+                                <div>
+                                  <p className="text-[11px] uppercase tracking-[0.14em] text-[#e2c885]">
+                                    {lang === "en" ? "Suggested Attire" : "వస్త్రధారణ"}
+                                  </p>
+                                  <p className="text-[#fff9ec]">{ev.dressCode[lang]}</p>
+                                </div>
+                                <div className="flex items-center justify-between pt-1">
+                                  <div className="flex items-center gap-2">
+                                    {ev.swatches.map((sw) => (
+                                      <span
+                                        key={sw.name}
+                                        title={sw.name}
+                                        className="h-5 w-5 rounded-full border border-white/30"
+                                        style={{ backgroundColor: sw.hex }}
+                                      />
+                                    ))}
+                                  </div>
+                                  <a
+                                    href={ev.mapsUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex min-h-[36px] items-center gap-1 text-xs uppercase tracking-[0.14em] text-[#f5e2a8] underline underline-offset-4 hover:text-[#fff9ec]"
+                                  >
+                                    <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                                    {lang === "en" ? "Map ↗" : "మ్యాప్ ↗"}
+                                  </a>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               );
@@ -750,16 +927,16 @@ export default function WeddingExperience() {
           </div>
         </section>
 
-        {/* V · SACRED PROMISE */}
+        {/* V · GALLERY & SACRED PROMISE */}
         <section
           id="ch-promise"
           className="mx-auto max-w-5xl px-4 py-24 sm:px-6"
         >
           <header className="mb-10 text-center">
-            <p className="text-xs uppercase tracking-[0.28em] text-[#d9bc77]">
+            <p className="text-xs uppercase tracking-[0.28em] text-[#e2c885]">
               {lang === "en" ? "A sacred promise" : "పవిత్ర వాగ్దానం"}
             </p>
-            <h2 className="mt-2 text-2xl font-light italic text-[#fff7e6] sm:text-4xl">
+            <h2 className="mt-2 text-2xl font-light italic text-[#fff9ec] sm:text-4xl">
               {lang === "en"
                 ? "Two hearts, one promise — for all the lifetimes."
                 : "మూడు ముళ్ళ బంధం · ఏడడుగుల అనుబంధం"}
@@ -772,17 +949,21 @@ export default function WeddingExperience() {
                 key={photo.src}
                 type="button"
                 onClick={() => setLightboxIdx(idx)}
-                className="group temple-card overflow-hidden rounded-2xl p-2 text-left transition hover:border-[#d9bc77]/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#d9bc77]"
+                className="group temple-card overflow-hidden rounded-2xl p-2 text-left transition hover:border-[#f5e2a8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
               >
-                <div className="aspect-[4/5] w-full overflow-hidden rounded-xl">
-                  <img
+                <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl">
+                  <Image
                     src={photo.src}
-                    alt={photo.title[lang]}
-                    className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-105"
+                    alt={photo.alt[lang]}
+                    fill
+                    sizes="(max-width: 640px) 100vw, 33vw"
+                    placeholder="blur"
+                    blurDataURL={BLUR_DATA_URL}
                     loading="lazy"
+                    className="object-cover object-top transition duration-500 group-hover:scale-105"
                   />
                 </div>
-                <p className="px-2 pb-1 pt-3 text-center text-sm tracking-wide text-[#f3dd9e]">
+                <p className="px-2 pb-2 pt-3 text-center text-sm tracking-wide text-[#f5e2a8]">
                   {photo.title[lang]}
                 </p>
               </button>
@@ -800,25 +981,19 @@ export default function WeddingExperience() {
                     className="inline-block h-1 w-10 rounded-full"
                     style={{ backgroundColor: item.accent }}
                   />
-                  <p className="mt-4 text-xs uppercase tracking-[0.2em] text-[#d9bc77]">
+                  <p className="mt-4 text-xs uppercase tracking-[0.2em] text-[#e2c885]">
                     0{i + 1}
                   </p>
-                  <h3 className="mt-1 text-xl text-[#fff7e6]">
+                  <h3 className="mt-1 text-xl text-[#fff9ec]">
                     {item.title[lang]}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#f5ecd9]/80">
+                  <p className="mt-2 text-sm leading-relaxed text-[#faf3e3]/85">
                     {item.caption[lang]}
                   </p>
                 </div>
               </div>
             ))}
           </div>
-
-          <p className="mx-auto mt-10 max-w-2xl text-center text-sm leading-relaxed text-[#f5ecd9]/80 sm:text-base">
-            {lang === "en"
-              ? "Under the blessings of elders and Vedic chants, Suchita and Pavan Kalyan step together into a lifetime of love, harmony and shared dreams."
-              : "పెద్దల ఆశీస్సులతో, వేద మంత్రాల సాక్షిగా సుచిత మరియు పవన్ కళ్యాణ్ జీవితాంతం తోడునీడగా నిలిచే ఈ శుభ తరుణాన మీ ఆశీస్సులే మాకు శ్రీరామరక్ష."}
-          </p>
         </section>
 
         {/* VI · AKSHINTALU */}
@@ -826,10 +1001,10 @@ export default function WeddingExperience() {
           id="ch-akshintalu"
           className="mx-auto max-w-3xl px-4 py-24 text-center sm:px-6"
         >
-          <p className="text-xs uppercase tracking-[0.28em] text-[#d9bc77]">
+          <p className="text-xs uppercase tracking-[0.28em] text-[#e2c885]">
             {lang === "en" ? "Akshintalu" : "అక్షింతలు"}
           </p>
-          <h2 className="mt-2 mb-8 text-3xl font-light text-[#fff7e6] sm:text-5xl">
+          <h2 className="mt-2 mb-8 text-3xl font-light text-[#fff9ec] sm:text-5xl">
             {lang === "en"
               ? "Shower your blessings"
               : "మీ ఆశీస్సులు కురిపించండి"}
@@ -842,23 +1017,28 @@ export default function WeddingExperience() {
           />
         </section>
 
-        {/* VII · VENUE & CORDIAL CLOSING */}
+        {/* VII · RSVP */}
+        <section id="ch-rsvp" className="px-4 py-20 sm:px-6">
+          <RsvpSection lang={lang} />
+        </section>
+
+        {/* VIII · VENUE, TRAVEL & CORDIAL CLOSING */}
         <section
           id="ch-venue"
-          className="mx-auto max-w-4xl px-4 pb-24 pt-16 text-center sm:px-6"
+          className="mx-auto max-w-4xl px-4 pb-24 pt-12 text-center sm:px-6"
         >
           <div className="temple-card rounded-2xl px-6 py-10 sm:px-12 sm:py-14">
-            <p className="text-xs uppercase tracking-[0.28em] text-[#d9bc77]">
+            <p className="text-xs uppercase tracking-[0.28em] text-[#e2c885]">
               {lang === "en" ? "The venue" : "కళ్యాణవేదిక"}
             </p>
-            <h2 className="mt-2 text-3xl font-light text-[#fff7e6] sm:text-5xl">
+            <h2 className="mt-2 text-3xl font-light text-[#fff9ec] sm:text-5xl">
               {WEDDING.venue.name[lang]}
             </h2>
-            <p className="mt-1 text-base text-[#d9bc77]">
+            <p className="mt-1 text-base text-[#f5e2a8]">
               {WEDDING.venue.place[lang]}
             </p>
 
-            <div className="mt-8 overflow-hidden rounded-xl border border-[#d9bc77]/30">
+            <div className="mt-8 overflow-hidden rounded-xl border border-[#e2c885]/35">
               <iframe
                 title="Map to Hari Convention Hall, Nimmada Junction"
                 loading="lazy"
@@ -868,6 +1048,10 @@ export default function WeddingExperience() {
               />
             </div>
 
+            <p className="mx-auto mt-4 max-w-xl text-sm text-[#faf3e3]/90">
+              {WEDDING.venue.fullAddress[lang]}
+            </p>
+
             <nav
               aria-label="Venue actions"
               className="mt-6 flex flex-wrap items-center justify-center gap-3"
@@ -876,53 +1060,99 @@ export default function WeddingExperience() {
                 href={WEDDING.venue.mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-[#d9bc77] bg-[#d9bc77]/15 px-6 py-2.5 text-xs uppercase tracking-[0.18em] text-[#fff7e6] transition hover:bg-[#d9bc77] hover:text-[#070d1f]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#e2c885] bg-[#e2c885]/20 px-6 py-2.5 text-xs uppercase tracking-[0.18em] text-[#fff9ec] transition hover:bg-[#e2c885] hover:text-[#070d1f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
               >
-                <MapPin className="h-3.5 w-3.5" />
-                {lang === "en" ? "Directions ↗" : "దారి ↗"}
+                <MapPin className="h-4 w-4" aria-hidden="true" />
+                {lang === "en" ? "Get directions ↗" : "దారి చూడండి ↗"}
               </a>
               <a
                 href={WEDDING.venue.calendarUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-[#d9bc77]/40 px-5 py-2.5 text-xs uppercase tracking-[0.18em] text-[#f3dd9e] transition hover:border-[#d9bc77]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#e2c885]/45 px-5 py-2.5 text-xs uppercase tracking-[0.18em] text-[#f5e2a8] transition hover:border-[#e2c885] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
               >
-                <Calendar className="h-3.5 w-3.5" />
+                <Calendar className="h-4 w-4" aria-hidden="true" />
                 {lang === "en" ? "Add to calendar ↗" : "క్యాలెండర్‌కు జోడించండి ↗"}
               </a>
               <button
                 type="button"
                 onClick={handleShare}
-                className="inline-flex items-center gap-2 rounded-full border border-[#d9bc77]/40 px-5 py-2.5 text-xs uppercase tracking-[0.18em] text-[#f3dd9e] transition hover:border-[#d9bc77]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#e2c885]/45 px-5 py-2.5 text-xs uppercase tracking-[0.18em] text-[#f5e2a8] transition hover:border-[#e2c885] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
               >
-                <Share2 className="h-3.5 w-3.5" />
+                <Share2 className="h-4 w-4" aria-hidden="true" />
                 {lang === "en" ? "Share" : "షేర్"}
               </button>
             </nav>
 
+            {/* Practical Guest Info: Parking, Railway, Stay & Host Contacts */}
+            <div className="mt-10 grid gap-4 text-left sm:grid-cols-3">
+              <div className="rounded-xl border border-[#e2c885]/25 bg-[#070d1f]/70 p-4">
+                <p className="flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#e2c885]">
+                  <Car className="h-4 w-4" aria-hidden="true" />
+                  {lang === "en" ? "Parking" : "పార్కింగ్"}
+                </p>
+                <p className="mt-2 text-sm text-[#faf3e3]/90">
+                  {WEDDING.venue.travel.parking[lang]}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[#e2c885]/25 bg-[#070d1f]/70 p-4">
+                <p className="flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#e2c885]">
+                  <Train className="h-4 w-4" aria-hidden="true" />
+                  {lang === "en" ? "Railway & Town" : "రైల్వే & సమీప పట్టణం"}
+                </p>
+                <p className="mt-2 text-sm text-[#faf3e3]/90">
+                  {WEDDING.venue.travel.railway[lang]}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[#e2c885]/25 bg-[#070d1f]/70 p-4">
+                <p className="flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#e2c885]">
+                  <Hotel className="h-4 w-4" aria-hidden="true" />
+                  {lang === "en" ? "Stay" : "వసతి"}
+                </p>
+                <p className="mt-2 text-sm text-[#faf3e3]/90">
+                  {WEDDING.venue.travel.stay[lang]}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              {WEDDING.contacts.map((c) => (
+                <a
+                  key={c.phoneHref}
+                  href={c.phoneHref}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#e2c885]/45 bg-[#070d1f]/80 px-5 py-2.5 text-xs tracking-wider text-[#f5e2a8] transition hover:border-[#e2c885] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
+                >
+                  <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {c.label[lang]}: {c.phoneDisplay}
+                  </span>
+                </a>
+              ))}
+            </div>
+
             <span className="gold-rule my-10" aria-hidden="true" />
 
             <div className="space-y-2">
-              <p className="text-xs uppercase tracking-[0.26em] text-[#d9bc77]">
+              <p className="text-xs uppercase tracking-[0.26em] text-[#e2c885]">
                 {lang === "en" ? "Yours cordially" : "భవదీయులు"}
               </p>
-              <p className="text-2xl font-normal text-[#fff7e6]">
+              <p className="text-2xl font-normal text-[#fff9ec]">
                 {WEDDING.cordial.hosts[lang]}
               </p>
-              <p className="text-sm text-[#f5ecd9]/75">
+              <p className="text-sm text-[#faf3e3]/85">
                 {WEDDING.cordial.address[lang]}
               </p>
-              <p className="pt-1 text-sm italic text-[#d9bc77]/90">
+              <p className="pt-1 text-sm italic text-[#f5e2a8]">
                 {WEDDING.cordial.compliments[lang]}
               </p>
             </div>
 
-            <blockquote className="mx-auto mt-8 max-w-xl text-sm leading-relaxed text-[#f5ecd9]/85 sm:text-base">
+            <blockquote className="mx-auto mt-8 max-w-xl text-sm leading-relaxed text-[#faf3e3]/90 sm:text-base">
               {WEDDING.cordial.closingQuote[lang]}
             </blockquote>
 
             {lang === "te" && (
-              <p className="mt-6 text-base leading-relaxed text-[#f3dd9e]">
+              <p className="mt-6 text-base leading-relaxed text-[#f5e2a8]">
                 {WEDDING.cordial.kanukaTe[0]}
                 <br />
                 {WEDDING.cordial.kanukaTe[1]}
@@ -932,16 +1162,16 @@ export default function WeddingExperience() {
             )}
 
             <footer className="mt-10 flex flex-col items-center gap-4">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[#d9bc77]/60 bg-[#d9bc77]/10 text-lg tracking-widest text-[#f3dd9e]">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[#e2c885]/65 bg-[#e2c885]/15 text-lg tracking-widest text-[#f5e2a8]">
                 {WEDDING.monogram}
               </div>
-              <p className="text-xs tracking-[0.16em] text-[#f5ecd9]/70">
+              <p className="text-xs tracking-[0.14em] text-[#faf3e3]/85">
                 {WEDDING.cordial.colophon[lang]}
               </p>
               <button
                 type="button"
                 onClick={() => scrollToChapter("ch-portrait")}
-                className="text-xs uppercase tracking-[0.2em] text-[#d9bc77] hover:text-[#f3dd9e]"
+                className="min-h-[44px] px-4 text-xs uppercase tracking-[0.2em] text-[#e2c885] hover:text-[#f5e2a8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
               >
                 {lang === "en" ? "↑ Return to top" : "↑ పైకి వెళ్ళండి"}
               </button>
@@ -950,21 +1180,22 @@ export default function WeddingExperience() {
         </section>
       </main>
 
+      {/* ==================== GALLERY LIGHTBOX ==================== */}
       {lightboxIdx !== null && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Couple Portrait"
           onClick={() => setLightboxIdx(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#040814]/92 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#040814]/94 p-4 backdrop-blur-md"
         >
           <button
             type="button"
             onClick={() => setLightboxIdx(null)}
             aria-label="Close"
-            className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full border border-[#d9bc77]/45 bg-[#070d1f]/80 text-[#f3dd9e] hover:border-[#d9bc77]"
+            className="absolute right-4 top-4 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#e2c885]/55 bg-[#070d1f]/90 text-[#f5e2a8] hover:border-[#e2c885] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -975,20 +1206,24 @@ export default function WeddingExperience() {
               );
             }}
             aria-label="Previous"
-            className="absolute left-3 flex h-10 w-10 items-center justify-center rounded-full border border-[#d9bc77]/45 bg-[#070d1f]/80 text-[#f3dd9e] hover:border-[#d9bc77] sm:left-6"
+            className="absolute left-3 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#e2c885]/55 bg-[#070d1f]/90 text-[#f5e2a8] hover:border-[#e2c885] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8] sm:left-6"
           >
-            <ChevronLeft className="h-5 w-5" />
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </button>
           <figure
             onClick={(e) => e.stopPropagation()}
             className="flex max-h-[85vh] max-w-3xl flex-col items-center gap-3"
           >
-            <img
-              src={GALLERY_PHOTOS[lightboxIdx].src}
-              alt={GALLERY_PHOTOS[lightboxIdx].title[lang]}
-              className="max-h-[75vh] w-auto rounded-xl border border-[#d9bc77]/45 object-contain shadow-2xl"
-            />
-            <figcaption className="text-sm tracking-wider text-[#f3dd9e]">
+            <div className="relative h-[72vh] w-[88vw] max-w-3xl">
+              <Image
+                src={GALLERY_PHOTOS[lightboxIdx].src}
+                alt={GALLERY_PHOTOS[lightboxIdx].alt[lang]}
+                fill
+                sizes="90vw"
+                className="rounded-xl border border-[#e2c885]/50 object-contain shadow-2xl"
+              />
+            </div>
+            <figcaption className="text-sm tracking-wider text-[#f5e2a8]">
               {GALLERY_PHOTOS[lightboxIdx].title[lang]}
             </figcaption>
           </figure>
@@ -999,9 +1234,9 @@ export default function WeddingExperience() {
               setLightboxIdx((lightboxIdx + 1) % GALLERY_PHOTOS.length);
             }}
             aria-label="Next"
-            className="absolute right-3 flex h-10 w-10 items-center justify-center rounded-full border border-[#d9bc77]/45 bg-[#070d1f]/80 text-[#f3dd9e] hover:border-[#d9bc77] sm:right-6"
+            className="absolute right-3 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#e2c885]/55 bg-[#070d1f]/90 text-[#f5e2a8] hover:border-[#e2c885] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8] sm:right-6"
           >
-            <ChevronRight className="h-5 w-5" />
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       )}
@@ -1010,7 +1245,7 @@ export default function WeddingExperience() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border border-[#d9bc77]/60 bg-[#070d1f]/95 px-5 py-2 text-xs tracking-wider text-[#f3dd9e] shadow-lg"
+          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border border-[#e2c885]/60 bg-[#070d1f]/95 px-5 py-2 text-xs tracking-wider text-[#f5e2a8] shadow-lg"
         >
           {toast}
         </div>
