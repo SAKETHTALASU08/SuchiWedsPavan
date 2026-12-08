@@ -50,20 +50,23 @@ export default function TempleCanvas({
     scene.background = bgDawn.clone();
     scene.fog = new THREE.FogExp2("#1a1428", 0.022);
 
+    // Phones: lighter renderer to keep scrolling smooth and save battery
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+
     const camera = new THREE.PerspectiveCamera(
       52,
-      window.innerWidth / window.innerHeight,
+      container.clientWidth / container.clientHeight,
       0.1,
       160
     );
     camera.position.set(0, 14, 24);
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      powerPreference: "high-performance",
+      antialias: !touch,
+      powerPreference: touch ? "default" : "high-performance",
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.1;
     container.appendChild(renderer.domElement);
@@ -304,9 +307,10 @@ export default function TempleCanvas({
     let rafId = 0;
 
     const handleResize = () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
+      // Container is 100lvh, so a collapsing phone toolbar doesn't resize the scene
+      camera.aspect = container.clientWidth / container.clientHeight;
       camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setSize(container.clientWidth, container.clientHeight);
     };
     window.addEventListener("resize", handleResize);
 
@@ -437,7 +441,7 @@ export default function TempleCanvas({
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 -z-10 pointer-events-none"
+      className="fixed inset-x-0 top-0 -z-10 h-lvh pointer-events-none"
       aria-hidden="true"
     />
   );

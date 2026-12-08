@@ -1,13 +1,20 @@
-import type { Metadata } from "next";
-import { Cormorant_Garamond, Noto_Serif_Telugu } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Cormorant_Infant, Great_Vibes, Noto_Serif_Telugu } from "next/font/google";
 import { SITE_URL } from "@/data/wedding";
 import "./globals.css";
 
-const cormorant = Cormorant_Garamond({
+const cormorant = Cormorant_Infant({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600"],
   style: ["normal", "italic"],
   variable: "--font-cormorant",
+  display: "swap",
+});
+
+const greatVibes = Great_Vibes({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-great-vibes",
   display: "swap",
 });
 
@@ -19,6 +26,13 @@ const notoTelugu = Noto_Serif_Telugu({
 });
 
 const ogImageUrl = `${SITE_URL}/og-image.jpg`;
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover", // lets env(safe-area-inset-*) work around notches
+  themeColor: "#070d1f",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -66,7 +80,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${cormorant.variable} ${notoTelugu.variable} h-full antialiased`}
+      className={`${cormorant.variable} ${greatVibes.variable} ${notoTelugu.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-[#070d1f] text-[#faf3e3] selection:bg-[#e2c885]/30 selection:text-[#fff9ec]">
         {children}

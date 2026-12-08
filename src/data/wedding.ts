@@ -93,7 +93,7 @@ export const WEDDING = {
     },
     relation: {
       en: "solicit your gracious presence, with family and friends, on the auspicious occasion of the marriage of their only daughter",
-      te: "వ్రాయు శుభలేఖార్థములు — మా ఏకైక పుత్రిక",
+      te: "తమ ఏకైక పుత్రిక వివాహ శుభకార్యమునకు మీరు బంధుమిత్రులతో కలిసి విచ్చేసి, వధూవరులను ఆశీర్వదించవలసిందిగా మనస్ఫూర్తిగా ఆహ్వానిస్తున్నాము",
     },
     hometown: {
       en: "Palasa",
@@ -125,11 +125,11 @@ export const WEDDING = {
     "భూగర్భజాతా భువనైక మాతా వధూవరాభ్యాం వరదాభవంతు!",
   ],
   dateMeta: {
-    en: "Friday night, 18 Dec → Sat 19 Dec 2026, 3:44 AM · Hari Convention Hall, Nimmada Junction",
-    te: "శుక్రవారం రాత్రి, 18 డిసెం → శనివారం తె॥ 19 డిసెం 2026, 3:44 AM · హరి కన్వెన్షన్స్, నిమ్మాడ జంక్షన్",
+    en: "Friday night, 18 Dec 2026 · 3:44\u00a0AM\nHari Convention Hall, Nimmada Junction",
+    te: "శుక్రవారం రాత్రి, 18 డిసెం 2026 · 3:44\u00a0AM\nహరి కన్వెన్షన్స్, నిమ్మాడ జంక్షన్",
   },
   panchangam: {
-    en: "on Friday night, 18th December 2026 → early hours of Saturday, 19th December 2026, at 3:44 AM IST — Revathi Nakshatram, Thula Lagnam —",
+    en: "on Friday night, 18th December 2026 → early hours of Saturday, 19th December 2026, at 3:44\u00a0AM IST — Revathi Nakshatram, Thula Lagnam —",
     te: "స్వస్తిశ్రీ చాంద్రమాన శ్రీ పరాభవ నామ సం॥ మార్గశిర మాస శుద్ధ నవమి తత్కాల దశమి అనగా తే 18-12-2026 ది శుక్రవారం రాత్రి గం॥ 03-44 ని॥లకు (తె॥ శనివారం, 19 డిసెంబర్ 2026) రేవతి నక్షత్రయుత తులా లగ్నమందు.",
   },
   muhurtham: {
@@ -138,8 +138,8 @@ export const WEDDING = {
     timeDisplay: "3:44",
     ampm: "am",
     when: {
-      en: "Friday night, 18 Dec → Sat 19 Dec 2026, 3:44 AM IST",
-      te: "శుక్రవారం రాత్రి, 18 డిసెం → శనివారం తెల్లవారుజామున 19 డిసెం 2026, 3:44 AM",
+      en: "Friday night, 18 Dec → Sat 19 Dec 2026, 3:44\u00a0AM IST",
+      te: "శుక్రవారం రాత్రి, 18 డిసెం → శనివారం తెల్లవారుజామున 19 డిసెం 2026, 3:44\u00a0AM",
     },
     nakshatram: {
       en: "Revathi Nakshatram · Thula Lagnam",
@@ -155,7 +155,7 @@ export const WEDDING = {
     },
     medallions: [
       { label: { en: "Night → Dawn", te: "తేదీ" }, value: { en: "18 → 19 Dec", te: "18 → 19 డిసెం" } },
-      { label: { en: "Muhurtham", te: "ముహూర్తం" }, value: { en: "Sat 3:44 AM", te: "శని 3:44 AM" } },
+      { label: { en: "Muhurtham", te: "ముహూర్తం" }, value: { en: "Sat 3:44\u00a0AM", te: "శని 3:44\u00a0AM" } },
       { label: { en: "Nakshatram", te: "నక్షత్రం" }, value: { en: "Revathi", te: "రేవతి" } },
       { label: { en: "Lagnam", te: "లగ్నం" }, value: { en: "Thula", te: "తుల" } },
       { label: { en: "Venue", te: "వేదిక" }, value: { en: "Nimmada Jn", te: "నిమ్మాడ జం." } },
@@ -174,33 +174,13 @@ export const WEDDING = {
       "https://maps.google.com/maps?q=Hari%20Convention%20Hall%20Nimmada%20Junction&t=&z=14&ie=UTF8&iwloc=&output=embed",
     calendarUrl:
       "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Suchita+%26+Pavan+Kalyan+Wedding+Celebrations&dates=20261218T090000/20261219T060000&ctz=Asia/Kolkata&details=Wedding+Celebrations+of+Suchita+%26+Pavan+Kalyan+at+Hari+Convention+Hall,+Nimmada+Junction.%0A%0A-+Haldi:+18th+Dec,+9:00+AM%0A-+Ammavari+Temple+Visit:+18th+Dec,+11:00+AM%0A-+Alaka+Sambaram:+18th+Dec,+7:00+PM%0A-+Dinner:+18th+Dec,+7:00+PM+onwards%0A-+Reception:+18th+Dec,+8:00+PM%0A-+Marriage+Sumuhurtham:+Friday+night+18+Dec+->+Sat+19+Dec+at+3:44+AM+IST+(Revathi+Nakshatram,+Thula+Lagnam)&location=Hari+Convention+Hall,+Nimmada+Junction",
-    travel: {
-      parking: {
-        en: "Spacious on-site parking available at Hari Convention Hall.",
-        te: "హరి కన్వెన్షన్స్ ప్రాంగణంలో విశాలమైన పార్కింగ్ సౌకర్యం ఉంది.",
-      },
-      railway: {
-        en: "Nearest railway stations: Kotabommali (8 km), Palasa (28 km), and Srikakulam Road (35 km).",
-        te: "సమీప రైల్వే స్టేషన్లు: కోటబొమ్మాళి (8 కి.మీ), పలాస (28 కి.మీ), శ్రీకాకుళం రోడ్ (35 కి.మీ).",
-      },
-      stay: {
-        en: "Guest accommodations are available in Kotabommali, Tekkali, Palasa, and Srikakulam.",
-        te: "అతిథుల వసతి కోసం కోటబొమ్మాళి, టెక్కలి, పలాస మరియు శ్రీకాకుళంలలో హోటళ్లు అందుబాటులో ఉన్నాయి.",
-      },
-    },
   },
   contacts: [
     {
       label: { en: "Talasu Family (Palasa)", te: "తాళాసు కుటుంబం (పలాస)" },
-      phoneDisplay: "+91 94404 05036",
-      phoneHref: "tel:+919440405036",
-      whatsappDigits: "919440405036",
-    },
-    {
-      label: { en: "Venue & Travel Desk", te: "వేదిక & ప్రయాణ సహాయం" },
-      phoneDisplay: "+91 94377 24618",
-      phoneHref: "tel:+919437724618",
-      whatsappDigits: "919437724618",
+      phoneDisplay: "+91 85004 51385",
+      phoneHref: "tel:+918500451385",
+      whatsappDigits: "918500451385",
     },
   ],
   cordial: {
@@ -226,8 +206,8 @@ export const WEDDING = {
       "అదే మాకు గొప్ప కానుక.",
     ],
     colophon: {
-      en: "Chy. La. Sow. Suchita & Chy. Pavan Kalyan · Friday night 18 Dec → Sat 19 Dec 2026, 3:44 AM · Hari Convention Hall, Nimmada Junction",
-      te: "చి॥ల॥సౌ॥ సుచిత & చి॥ పవన్ కళ్యాణ్ · శుక్ర రాత్రి 18 డిసెం → శని తె॥ 19 డిసెం 2026, 3:44 AM · హరి కన్వెన్షన్స్, నిమ్మాడ జంక్షన్",
+      en: "Chy. La. Sow. Suchita & Chy. Pavan Kalyan · Friday night 18 Dec → Sat 19 Dec 2026, 3:44\u00a0AM · Hari Convention Hall, Nimmada Junction",
+      te: "చి॥ల॥సౌ॥ సుచిత & చి॥ పవన్ కళ్యాణ్ · శుక్ర రాత్రి 18 డిసెం → శని తె॥ 19 డిసెం 2026, 3:44\u00a0AM · హరి కన్వెన్షన్స్, నిమ్మాడ జంక్షన్",
     },
   },
   programme: [
@@ -392,7 +372,7 @@ export const WEDDING = {
     },
     {
       id: "sumuhurtham",
-      title: { en: "Three Knots at 3:44 AM", te: "ముహూర్త వేళ · మూడు ముళ్ళు" },
+      title: { en: "Three Knots at 3:44\u00a0AM", te: "ముహూర్త వేళ · మూడు ముళ్ళు" },
       caption: {
         en: "Under Revathi Nakshatram and Thula Lagnam, one sacred bond.",
         te: "రేవతి నక్షత్రయుత తులా లగ్నమందు ఏడడుగుల అనుబంధం.",

@@ -151,14 +151,20 @@ export default function AkshintaluBox({
         onPointerLeave={() => {
           holdingRef.current = false;
         }}
+        onPointerCancel={() => {
+          holdingRef.current = false;
+        }}
+        onContextMenu={(e) => e.preventDefault()}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             spawnBurst();
           }
         }}
-        className="relative mx-auto flex h-80 w-full max-w-md cursor-pointer select-none flex-col items-center justify-end overflow-hidden rounded-2xl border border-[#e2c885]/50 bg-[#090e20] p-6 shadow-2xl transition hover:border-[#f5e2a8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8] sm:h-96"
+        className="relative mx-auto flex w-full max-w-md cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none] flex-col items-center overflow-hidden rounded-2xl border border-[#e2c885]/50 bg-[#090e20] shadow-2xl transition hover:border-[#f5e2a8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
       >
+        {/* Whole portrait, uncropped; names and button sit below it */}
+        <div className="relative aspect-[2/3] w-full">
         <Image
           src="/images/couple-7132.jpg"
           alt={
@@ -171,19 +177,16 @@ export default function AkshintaluBox({
           placeholder="blur"
           blurDataURL={BLUR_DATA_URL}
           loading="lazy"
-          className="pointer-events-none object-cover object-top"
-        />
-        <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070d1f]/95 via-[#070d1f]/35 to-transparent"
-          aria-hidden="true"
+          className="pointer-events-none object-cover"
         />
         <canvas
           ref={canvasRef}
           className="pointer-events-none absolute inset-0 z-10 h-full w-full"
           aria-hidden="true"
         />
-        <div className="relative z-20 flex flex-col items-center gap-2.5">
-          <p className="text-2xl font-light tracking-wide text-[#fff9ec] drop-shadow sm:text-3xl">
+        </div>
+        <div className="relative z-20 flex flex-col items-center gap-2.5 p-4">
+          <p className="font-script text-3xl text-[#fff9ec] drop-shadow sm:text-4xl">
             {lang === "en"
               ? `${WEDDING.bride.name.en} & ${WEDDING.groom.name.en}`
               : `${WEDDING.bride.name.te} & ${WEDDING.groom.name.te}`}

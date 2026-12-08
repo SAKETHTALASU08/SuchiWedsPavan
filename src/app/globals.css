@@ -14,13 +14,50 @@ html {
 body {
   font-family: var(--font-cormorant), var(--font-telugu), Georgia, serif;
   background-color: var(--night);
+  background-image: radial-gradient(ellipse at 50% 0%, #1a1428 0%, transparent 60%),
+    radial-gradient(ellipse at 50% 100%, #14226a33 0%, transparent 55%);
+  background-attachment: fixed;
   color: var(--ivory);
   overflow-x: hidden;
+  /* Keep content clear of the notch in landscape */
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
 
 .font-te {
   font-family: var(--font-telugu), var(--font-cormorant), serif;
   line-height: 1.75;
+}
+
+/* Script face for the couple's names; Telugu glyphs fall through to the Telugu serif */
+.font-script {
+  font-family: var(--font-great-vibes), var(--font-telugu), cursive;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: normal;
+  line-height: 1.3;
+}
+
+/* Phones: Cormorant runs small, so lift the type scale and tighten wide tracking */
+@media (max-width: 639px) {
+  :root {
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
+    --text-base: 1.0625rem;
+  }
+  html {
+    scroll-padding-top: calc(env(safe-area-inset-top) + 4.5rem);
+  }
+  /* Re-blurring cards over the moving 3D scene makes phone scrolling stutter */
+  body .temple-card {
+    backdrop-filter: none;
+  }
+  [class*="tracking-["] {
+    letter-spacing: 0.1em;
+  }
+  /* Letter-spacing pulls Telugu syllables apart */
+  .font-te * {
+    letter-spacing: normal;
+  }
 }
 
 .temple-card {
@@ -67,11 +104,29 @@ body {
   animation: pulseRing 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
+/* Great Vibes sits off-centre in its line box; nudge the ink to the true middle */
+.seal-text {
+  line-height: 1;
+  transform: translate(-0.11em, 0.16em);
+}
+
+.seal-petals {
+  transform-origin: center;
+  animation: sealTurn 40s linear infinite;
+}
+
+@keyframes sealTurn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .chakra-pulse {
+  .chakra-pulse,
+  .seal-petals {
     animation: none;
   }
 }
