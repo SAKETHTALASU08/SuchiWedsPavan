@@ -20,7 +20,6 @@ import {
   X,
 } from "lucide-react";
 import PhotoSlider from "@/components/PhotoSlider";
-import { createTempleMusic } from "@/lib/templeMusic";
 import { CHAPTERS, Lang, PROGRAMME_GROUPS, WEDDING } from "@/data/wedding";
 
 const TempleCanvas = dynamic(() => import("@/components/TempleCanvas"), {
@@ -151,7 +150,7 @@ export default function WeddingExperience() {
   const [lowPower, setLowPower] = useState(true); // assume lite until checked: never flash heavy WebGL on weak phones
 
   const scrollProgressRef = useRef(0);
-  const musicRef = useRef<ReturnType<typeof createTempleMusic> | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const countdown = useCountdown(WEDDING.muhurtham.isoStart);
 
@@ -203,23 +202,51 @@ export default function WeddingExperience() {
     setTimeout(() => setToast(null), 2800);
   }, []);
 
-  // Strict opt-in wedding music (never autoplays)
-  const toggleAudio = useCallback(() => {
-    if (soundOn) {
-      musicRef.current?.stop();
-      setSoundOn(false);
-      return;
-    }
+  const startWeddingAudio = useCallback(() => {
     try {
-      musicRef.current ??= createTempleMusic();
-      musicRef.current.start();
+      if (!audioRef.current) {
+        const audio = new Audio("/audio/wedding.mp3");
+        audio.loop = true;
+        audio.volume = 0.6;
+        audioRef.current = audio;
+      } else {
+        audioRef.current.volume = 0.6;
+      }
+      const playPromise = audioRef.current.play();
       setSoundOn(true);
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => setSoundOn(false));
+      }
     } catch {
       setSoundOn(false);
     }
-  }, [soundOn]);
+  }, []);
 
-  useEffect(() => () => musicRef.current?.dispose(), []);
+  const openInvitation = useCallback(() => {
+    setGateOpen(true);
+    startWeddingAudio();
+  }, [startWeddingAudio]);
+
+  // Wedding music toggle (plays on "Open the invitation" tap or corner button)
+  const toggleAudio = useCallback(() => {
+    if (soundOn) {
+      audioRef.current?.pause();
+      setSoundOn(false);
+      return;
+    }
+    startWeddingAudio();
+  }, [soundOn, startWeddingAudio]);
+
+  useEffect(
+    () => () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.src = "";
+        audioRef.current = null;
+      }
+    },
+    []
+  );
 
   // Smooth scroll + chapter tracking (respects reduced motion)
   useEffect(() => {
@@ -418,7 +445,7 @@ export default function WeddingExperience() {
           <div className="flex max-w-lg flex-col items-center gap-3 sm:gap-4">
             <button
               type="button"
-              onClick={() => setGateOpen(true)}
+              onClick={openInvitation}
               autoFocus
               className="group relative flex h-40 w-40 sm:h-48 sm:w-48 [@media(max-height:640px)]:h-28 [@media(max-height:640px)]:w-28 items-center justify-center rounded-full text-[#f5e2a8] transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
               aria-label={
@@ -445,7 +472,7 @@ export default function WeddingExperience() {
             <div className="flex flex-col items-center gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => setGateOpen(true)}
+                onClick={openInvitation}
                 className="min-h-[44px] rounded-full border border-[#e2c885] bg-[#e2c885]/20 px-8 py-3 text-sm uppercase tracking-[0.2em] text-[#fff9ec] transition hover:bg-[#e2c885] hover:text-[#070d1f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5e2a8]"
               >
                 {lang === "en" ? "Open the invitation" : "ఆహ్వానం తెరవండి"}
